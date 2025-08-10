@@ -1,0 +1,10 @@
+agno
+python-dotenv
+pydantic
+fastapi
+uvicorn
+packaging
+openai
+anthropic
+tabulate
+pandas
