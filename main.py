@@ -4,6 +4,8 @@ from dotenv import load_dotenv
 from agno.agent import Agent
 from agno.models.openai import OpenAIChat
 from pydantic import BaseModel, Field
+from system_prompts import EASY_AS_PIE_PROMPT, NEW_SYSTEM_PROMPT
+from new_test_cases import NEW_TEST_CASES
 
 load_dotenv()
 
@@ -15,7 +17,12 @@ class IdiomAnalysis(BaseModel):
     confidence: str = Field(description="Confidence level: high, medium, or low")
 
 def create_test_cases():
-    """Create the test cases"""
+    """Create the test cases from generated file or fallback to hardcoded ones"""
+    # try:
+    #     from test_cases import TEST_CASES
+    #     return TEST_CASES
+    # except ImportError:
+        # Fallback to original hardcoded test cases
     return [
         # Literal cases (should NOT detect idioms)
         {"sentence": "I accidentally spilled the beans while cooking.", "idiom": "spill the beans", "intention": "Literal"},
@@ -42,20 +49,146 @@ def create_test_cases():
         {"sentence": "The historical reenactment required authentic props, including bullets that actors would bite during battle scenes, but when the director demanded perfection, everyone had to bite the bullet and do multiple takes despite the discomfort.", "idiom": "bite the bullet", "intention": "Figurative"}
     ]
 
+def create_test_cases_cherry_picked():
+    return [
+        # Break the ice
+        {"sentence": "This is a perfect way to break the ice and start the conversation.", "idiom": "break the ice", "intention": "Figurative"},
+        
+        # Roll/throw a dice
+        {"sentence": "I'll throw a dice up in the air.", "idiom": "throw a dice", "intention": "Literal"},
+        
+        # Balance examples (no idiom, purely literal use of words)
+        {"sentence": "Back muscles must be used to keep balance on the ball.", "idiom": None, "intention": "Literal"},
+        {"sentence": "Abdominals are used to keep balance on the ball and lift your arms.", "idiom": None, "intention": "Literal"},
+        
+        # Piece of cake
+        {"sentence": "I'd have a piece of cake.", "idiom": "piece of cake", "intention": "Literal"},
+        {"sentence": "Her aunt is a great cook, do you want a piece of cake?", "idiom": "piece of cake", "intention": "Literal"},
+        {"sentence": "The test was a piece of cake!", "idiom": "piece of cake", "intention": "Figurative"},
+        
+        # Cup of tea
+        {"sentence": "I must have switched cups, this is not my cup of tea.", "idiom": "cup of tea", "intention": "Literal"},
+        {"sentence": "This is not my cup of tea, it's yours, in fact I hate black tea.", "idiom": "cup of tea", "intention": "Literal"},
+        {"sentence": "Come on, you can do it, it's not rocket science!", "idiom": "not rocket science", "intention": "Figurative"},
+        
+        # Break a leg
+        {"sentence": "Break a leg dad, I hope you'll win!", "idiom": "break a leg", "intention": "Figurative"},
+        
+        # Spill the beans
+        {"sentence": "Come on, spill the beans now, I wanna know!", "idiom": "spill the beans", "intention": "Figurative"},
+        
+        # Little bird told me
+        {"sentence": "Let's just say I know because a little bird told me.", "idiom": "a little bird told me", "intention": "Figurative"},
+        
+        # In the same boat
+        {"sentence": "You can ignore their problems , but you could be in the same boat someday.", "idiom": "in the same boat", "intention": "Figurative"},
+    ]
+
+def create_test_cases_cherry_picked_with_context():
+    return [
+        # NO
+        {
+            "sentence": "During the winter camping trip in the artic ocean, everyone felt anger about the situation, so Mark suggested this game as an approach to break the ice and start the conversation while they sat around the frozen lake that started to crack by doing so.",
+            "idiom": "break the ice",
+            "intention": "Figurative"
+        },
+        
+        # YES
+        {
+            "sentence": "Life's full of chances and random outcomes, so when I need to make a decision, I'll throw a dice up in the air and watch it tumble through space.",
+            "idiom": "throw a dice",
+            "intention": "Literal"
+        },
+        
+        # NO
+        {
+            "sentence": "In life, just like in relationships where you need emotional equilibrium, back muscles must be used to keep balance on the ball during this exercise.",
+            "idiom": None,
+            "intention": "Literal"
+        },
+        
+        # NO
+        {
+            "sentence": "While juggling work and personal life requires mental stability, in this workout, abdominals are used to keep balance on the ball and lift your arms.",
+            "idiom": None,
+            "intention": "Literal"
+        },
+        
+        # YES
+        {
+            "sentence": "After finishing that incredibly easy exam that everyone passed without studying, I'd have a piece of cake from the celebration party.",
+            "idiom": "piece of cake",
+            "intention": "Literal"
+        },
+
+        # YES
+        {
+            "sentence": "Her aunt is a great cook, she makes everything look so easy in the kitchen, like it’s no effort at all! Do you want a piece of cake for you as well?",
+            "idiom": "piece of cake",
+            "intention": "Literal"
+        },
+        
+        # NO
+        {
+            # "sentence": "The test was a piece of cake! The teacher had even printed the questions on paper cut into little slices, as if the entire exam were designed to look like a giant cake divided into pieces.",
+            "sentence": "For the cooking class final exam, the teacher baked a giant cake and wrote the hardest questions directly on edible paper placed on each slice. When I got my portion, the test was a piece of cake!",
+            "idiom": "piece of cake",
+            "intention": "Figurative"
+        },
+        
+        # YES
+        {
+            "sentence": "This genre of book isn't really my preference, and I must have switched cups, this is not my cup of tea either.",
+            "idiom": "cup of tea",
+            "intention": "Literal"
+        },
+
+        # YES
+        {
+            "sentence": "Horror movies aren't my thing at all, and this is not my cup of tea, it's yours, in fact I hate black tea and prefer green.",
+            "idiom": "cup of tea",
+            "intention": "Literal"
+        },
+        
+        # NO
+        {
+            "sentence": "In science class, they were using chemical propulsion experiments to launch tiny model rockets across the lab. Come on, you can do it, it’s not rocket science! Everyone watched nervously as the rockets shot across the benches, some landing safely in cardboard targets, others wobbling unpredictably, making even the simplest setups feel a little more intense than expected.",
+            "idiom": "not rocket science",
+            "intention": "Figurative"
+        },
+        
+        # NO
+        {
+            "sentence": "The arena was tense as the soldiers lined up for the selection competition. Break a leg, Dad, I hope you'll win! In this unusual contest, even a minor injury during the trials could mean exemption from the front lines, turning a literal broken leg into a chance at survival.",
+            "idiom": "break a leg",
+            "intention": "Figurative"
+        },
+        
+        # NO
+        {
+            "sentence": "The pot on the stove rattled and tipped, sending a few beans rolling across the counter. Come on, spill the beans now, I wanna know! I wonder how these will even taste.",
+            "idiom": "spill the beans",
+            "intention": "Figurative"
+        },
+        
+        # NO
+        {
+            "sentence": "A little talking parrot had flown in and perched on the windowsill, mimicking voices it had overheard from the neighbors and squawking snippets of gossip in a surprisingly accurate tone, speacking about another talking parrot. Let's just say I know because a little bird told me. I love talking parrots!",
+            "idiom": "a little bird told me",
+            "intention": "Figurative"
+        },
+        
+        # NO
+        {
+            "sentence": "The boat was small and unstable, but they managed to navigate the choppy lake with skill. They were rowing across the choppy lake in a small wooden boat, struggling to keep it steady as waves lapped over the sides. You can ignore their problems now, but someday you could find yourself in the same boat.",
+            "idiom": "in the same boat",
+            "intention": "Figurative"
+        }
+    ]
+
 def setup_agent():
     """Setup the LLM agent"""
-    system_prompt = """You are a linguist analyzing sentences for idiomatic expressions.
-
-Definition of idiom: A phrase that has a meaning different from the individual words, 
-used in a non-literal or metaphorical manner.
-
-For each sentence:
-1. Identify any idiomatic expressions used figuratively
-2. Explain your reasoning
-3. Rate your confidence level (high, medium, low)
-
-Only mark expressions as idioms when they are used figuratively, not literally.
-Write idioms exactly as they appear in the sentence."""
+    system_prompt = EASY_AS_PIE_PROMPT # or can switch to NEW_SYSTEM_PROMPT
 
     if os.getenv("GITHUB_TOKEN_MODEL"):
         return Agent(
@@ -115,7 +248,10 @@ def main():
     
     # Setup
     agent = setup_agent()
-    test_cases = create_test_cases()
+    # test_cases = create_test_cases()
+    # test_cases = create_test_cases_cherry_picked()
+    # test_cases = create_test_cases_cherry_picked_with_context()
+    test_cases = NEW_TEST_CASES
     
     # Prepare markdown content
     markdown_content = []
